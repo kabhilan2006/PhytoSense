@@ -148,7 +148,7 @@
       });
       const data = await response.json();
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "The analysis could not be completed.");
+        throw new Error(data.error || data.detail || `Analysis service error (${response.status})`);
       }
       // textContent is used deliberately so model output is displayed safely as text.
       plantResult.textContent = data.analysis;
