@@ -142,13 +142,13 @@
     plantResult.textContent = "🌿 Sending your photo to the AI. This may take a few moments...";
 
     try {
-      const response = await fetch(url + "/analyse-plant", {
+      const response = await fetch(url + "/analyze-plant", {
         method: "POST",
         body: formData
       });
       const data = await response.json();
       if (!response.ok || !data.success) {
-        throw new Error(data.error || data.detail || `Analysis service error (${response.status})`);
+        throw new Error(data.error || "The analysis could not be completed.");
       }
       // textContent is used deliberately so model output is displayed safely as text.
       plantResult.textContent = data.analysis;
