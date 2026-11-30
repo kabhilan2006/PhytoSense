@@ -23,6 +23,7 @@ GEMINI_URL = (
 def health():
     return jsonify({"status": "connected", "service": "PhytoSense AI plant analysis"})
 
+@app.post("/analyze-image")
 @app.post("/analyse-plant")
 def analyse_plant():
     if not GEMINI_API_KEY:
