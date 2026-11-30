@@ -12,22 +12,33 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 allowed_origin = os.environ.get("FRONTEND_ORIGIN", "*")
 CORS(app, resources={r"/*": {"origins": allowed_origin}})
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-GEMINI_URL = (
-    f"https://generativelanguage.googleapis.com/v1beta/"
-    f"models/{GEMINI_MODEL}:generateContent"
+NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY")
+NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "meta/llama-3.2-90b-vision-instruct")
+NVIDIA_API_URL = os.environ.get(
+    "NVIDIA_API_URL",
+    "https://integrate.api.nvidia.com/v1/chat/completions",
 )
+
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "connected", "service": "PhytoSense AI plant analysis"})
+    return jsonify({
+        "status": "connected",
+        "service": "PhytoSense AI plant analysis",
+        "provider": "nvidia",
+        "model": NVIDIA_MODEL,
+    })
 
-@app.post("/analyze-image")
+
+@app.post("/analyze-plant")
 @app.post("/analyse-plant")
+@app.post("/analyze-image")
 def analyse_plant():
-    if not GEMINI_API_KEY:
-        return jsonify({"success": False, "error": "The Gemini API key has not been configured on the backend."}), 500
+    if not NVIDIA_API_KEY:
+        return jsonify({
+            "success": False,
+            "error": "The NVIDIA API key has not been configured on the backend.",
+        }), 500
 
     image = request.files.get("image")
     crop = request.form.get("crop", "unknown")
@@ -88,56 +99,101 @@ show a plant or is too unclear, state that a reliable assessment is not possible
 """
 
     payload = {
-        "contents": [{
-            "parts": [
-                {"text": prompt},
-                {"inlineData": {"mimeType": mime_type, "data": encoded_image}}
-            ]
-        }],
-        "generationConfig": {
-            "temperature": 0.2,
-            "maxOutputTokens": 1200
-        }
+        "model": NVIDIA_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:{mime_type};base64,{encoded_image}"
+                        },
+                    },
+                ],
+            }
+        ],
+        "temperature": 0.2,
+        "top_p": 0.7,
+        "max_tokens": 1200,
+        "stream": False,
     }
 
     try:
         response = requests.post(
-            GEMINI_URL,
+            NVIDIA_API_URL,
             headers={
+                "Authorization": f"Bearer {NVIDIA_API_KEY}",
                 "Content-Type": "application/json",
-                "X-goog-api-key": GEMINI_API_KEY
+                "Accept": "application/json",
             },
             json=payload,
-            timeout=90
+            timeout=90,
         )
 
         if not response.ok:
+            details = "NVIDIA API request failed."
             try:
-                details = response.json().get("error", {}).get("message", "Gemini request failed.")
+                err_json = response.json()
+                if isinstance(err_json.get("error"), dict):
+                    details = err_json["error"].get("message") or details
+                elif isinstance(err_json.get("error"), str):
+                    details = err_json["error"]
+                elif err_json.get("detail"):
+                    details = str(err_json["detail"])
+                elif err_json.get("title"):
+                    details = str(err_json["title"])
             except ValueError:
-                details = "Gemini request failed."
+                pass
             return jsonify({"success": False, "error": details}), response.status_code
 
         data = response.json()
-        candidates = data.get("candidates", [])
-        if not candidates:
-            return jsonify({"success": False, "error": "The AI did not return an analysis. Try a clearer photo."}), 502
+        choices = data.get("choices", [])
+        if not choices:
+            return jsonify({
+                "success": False,
+                "error": "The AI did not return an analysis. Try a clearer photo.",
+            }), 502
 
-        parts = candidates[0].get("content", {}).get("parts", [])
-        result_text = "\n".join(part.get("text", "") for part in parts if part.get("text"))
+        message = choices[0].get("message", {})
+        content = message.get("content", "")
+        if isinstance(content, list):
+            result_text = "\n".join(
+                part.get("text", "")
+                for part in content
+                if isinstance(part, dict) and part.get("text")
+            ).strip()
+        else:
+            result_text = str(content or "").strip()
+
         if not result_text:
-            return jsonify({"success": False, "error": "The AI returned an empty analysis. Please try again."}), 502
+            return jsonify({
+                "success": False,
+                "error": "The AI returned an empty analysis. Please try again.",
+            }), 502
 
         return jsonify({"success": True, "analysis": result_text})
 
     except requests.Timeout:
-        return jsonify({"success": False, "error": "The AI request took too long. Please try again."}), 504
+        return jsonify({
+            "success": False,
+            "error": "The AI request took too long. Please try again.",
+        }), 504
     except requests.RequestException:
-        return jsonify({"success": False, "error": "Could not reach the AI service. Check the backend internet connection."}), 502
+        return jsonify({
+            "success": False,
+            "error": "Could not reach the AI service. Check the backend internet connection.",
+        }), 502
+
 
 @app.errorhandler(413)
 def too_large(_error):
-    return jsonify({"success": False, "error": "The uploaded image is too large. Maximum size is 10 MB."}), 413
+    return jsonify({
+        "success": False,
+        "error": "The uploaded image is too large. Maximum size is 10 MB.",
+    }), 413
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))

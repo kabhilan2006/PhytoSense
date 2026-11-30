@@ -6,9 +6,9 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn server:app
     envVars:
-      - key: GEMINI_API_KEY
+      - key: NVIDIA_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-3.8-flash
+      - key: NVIDIA_MODEL
+        value: meta/llama-3.2-90b-vision-instruct
       - key: FRONTEND_ORIGIN
         value: "*"

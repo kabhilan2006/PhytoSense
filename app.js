@@ -1,173 +1,228 @@
+/* PhytoSense AI - frontend connection for plant-photo analysis */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const DEFAULT_BACKEND = "https://phytosense-uqim.onrender.com";
-  const plantFile = $("plantFile");
   const plantCamera = $("plantCamera");
+  const plantFile = $("plantFile");
+  const previewWrap = $("plantPreviewWrap");
   const preview = $("plantPreview");
-  const previewStage = $("previewStage");
-  const analyzeButton = $("analyzePlant");
-  const resultCard = $("plantResult");
-  const resultContent = $("resultContent");
-  const apiInput = $("apiUrl");
-  let selectedFile = null;
-  let previewUrl = null;
-  let toastTimer = null;
+  const analyzePlant = $("analyzePlant");
+  const plantResult = $("plantResult");
+  const apiUrlInput = $("apiUrl");
+  const connectionStatus = $("connectionStatus");
+  let selectedPlantFile = null;
+  let previewObjectUrl = null;
+  let recorder = null;
+  let recordedChunks = [];
+  let recordedAudioFile = null;
+  let recordingTimer = null;
+  let recordingSeconds = 0;
 
-  $("year").textContent = new Date().getFullYear();
-  apiInput.value = localStorage.getItem("phytosense_backend_url") || DEFAULT_BACKEND;
-
-  function toast(message) {
-    const el = $("toast");
-    el.textContent = message;
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+  function showToast(message) {
+    const toast = $("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    window.setTimeout(() => toast.classList.remove("show"), 3000);
   }
+
   function backendUrl() {
-    return (apiInput.value || "").trim().replace(/\/+$/, "");
-  }
-  function setStatus(message, isError = false) {
-    $("connectionStatus").textContent = message;
-    $("connectionStatus").style.color = isError ? "#a34f43" : "";
-  }
-  function showModal() { $("settingsModal").hidden = false; }
-  function hideModal() { $("settingsModal").hidden = true; }
-
-  $("openSettings").addEventListener("click", showModal);
-  $("closeSettings").addEventListener("click", hideModal);
-  $("settingsModal").addEventListener("click", (e) => {
-    if (e.target === $("settingsModal")) hideModal();
-  });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideModal(); });
-
-  $("saveApiUrl").addEventListener("click", () => {
-    const url = backendUrl();
-    if (!/^https?:\/\/.+/i.test(url)) return setStatus("Enter a valid backend URL beginning with https://", true);
-    localStorage.setItem("phytosense_backend_url", url);
-    setStatus("Backend URL saved in this browser.");
-    toast("Backend URL saved");
-  });
-
-  async function readResponse(response) {
-    const raw = await response.text();
-    let data = {};
-    try { data = raw ? JSON.parse(raw) : {}; }
-    catch { data = { analysis: raw }; }
-    if (!response.ok) {
-      throw new Error(data.error || data.detail || data.message || `Backend error (${response.status})`);
-    }
-    if (data.success === false) {
-      throw new Error(data.error || data.detail || data.message || "The backend could not analyze this image.");
-    }
-    return data;
+    return (apiUrlInput.value || "").trim().replace(/\/+$/, "");
   }
 
-  $("testApiUrl").addEventListener("click", async () => {
-    const url = backendUrl();
-    if (!url) return setStatus("Enter your Render backend URL first.", true);
-    setStatus("Checking backend connection…");
-    try {
-      const response = await fetch(url + "/health", { method: "GET" });
-      const data = await readResponse(response);
-      if (data.status !== "connected") throw new Error("The health endpoint did not report a connected status.");
-      setStatus("Connected successfully. Plant-image analysis endpoint is ready.");
-      toast("Backend connected");
-    } catch (err) {
-      setStatus(`${err.message}. Check that the Render service is running and allows this website through CORS.`, true);
-    }
-  });
-
-  function selectImage(file) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return toast("Please choose an image file.");
-    if (file.size > 10 * 1024 * 1024) return toast("Choose an image smaller than 10 MB.");
-    selectedFile = file;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl;
-    preview.hidden = false;
-    previewStage.querySelector(".empty-preview").hidden = true;
-    $("fileName").textContent = file.name;
-    $("previewStatus").textContent = "IMAGE READY";
-    $("removePlant").hidden = false;
-    analyzeButton.disabled = false;
-    resultCard.hidden = true;
+  function setStatus(message) {
+    if (connectionStatus) connectionStatus.textContent = message;
   }
-  plantFile.addEventListener("change", () => selectImage(plantFile.files[0]));
-  plantCamera.addEventListener("change", () => selectImage(plantCamera.files[0]));
-  $("browseBtn").addEventListener("click", () => plantFile.click());
-  $("removePlant").addEventListener("click", () => {
-    selectedFile = null;
-    plantFile.value = "";
-    plantCamera.value = "";
-    preview.removeAttribute("src");
-    preview.hidden = true;
-    previewStage.querySelector(".empty-preview").hidden = false;
-    $("fileName").textContent = "No file selected";
-    $("previewStatus").textContent = "AWAITING IMAGE";
-    $("removePlant").hidden = true;
-    analyzeButton.disabled = true;
-    resultCard.hidden = true;
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = null;
-  });
 
-  const dropzone = $("dropzone");
-  ["dragenter", "dragover"].forEach(type => dropzone.addEventListener(type, e => {
-    e.preventDefault(); dropzone.classList.add("dragover");
-  }));
-  ["dragleave", "drop"].forEach(type => dropzone.addEventListener(type, e => {
-    e.preventDefault(); dropzone.classList.remove("dragover");
-  }));
-  dropzone.addEventListener("drop", e => selectImage(e.dataTransfer.files[0]));
-
-  document.querySelectorAll(".mode-tab").forEach(tab => {
+  // Tabs
+  document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
-      document.querySelectorAll(".mode-tab").forEach(t => {
-        const active = t === tab;
-        t.classList.toggle("active", active);
-        t.setAttribute("aria-selected", String(active));
+      document.querySelectorAll(".tab").forEach((item) => {
+        item.classList.toggle("active", item === tab);
+        item.setAttribute("aria-selected", item === tab ? "true" : "false");
       });
-      $("plantPanel").classList.toggle("active", tab.dataset.mode === "plant");
-      $("audioPanel").classList.toggle("active", tab.dataset.mode === "audio");
+      document.querySelectorAll(".panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === tab.dataset.panel);
+      });
     });
   });
 
-  analyzeButton.addEventListener("click", async () => {
-    if (!selectedFile) return toast("Choose a plant photo first.");
+  // Backend connection setting
+  $("settingsToggle")?.addEventListener("click", () => {
+    $("settingsBody")?.classList.toggle("hidden");
+  });
+
+  const savedUrl = localStorage.getItem("phytosense_backend_url");
+  if (savedUrl && apiUrlInput) apiUrlInput.value = savedUrl;
+
+  $("saveApiUrl")?.addEventListener("click", () => {
     const url = backendUrl();
-    if (!url) { showModal(); return setStatus("Add your Render backend URL.", true); }
+    if (!url || !/^https?:\/\//i.test(url)) {
+      setStatus("Please enter your backend URL beginning with https://");
+      return;
+    }
+    localStorage.setItem("phytosense_backend_url", url);
+    setStatus("Backend URL saved on this device. You can now test the connection.");
+    showToast("Backend connection URL saved");
+  });
 
-    const form = new FormData();
-    // Matches the existing PhytoSense frontend contract: multipart field "image" + "crop".
-    form.append("image", selectedFile, selectedFile.name);
-    form.append("crop", $("cropType").value);
+  $("testApiUrl")?.addEventListener("click", async () => {
+    const url = backendUrl();
+    if (!url) {
+      setStatus("Enter your deployed backend URL first.");
+      return;
+    }
+    setStatus("Testing backend connection...");
+    try {
+      const response = await fetch(url + "/health");
+      const data = await response.json();
+      if (!response.ok || data.status !== "connected") throw new Error("Backend did not return a healthy status.");
+      setStatus("Connected successfully. Plant photo analysis is ready.");
+      showToast("Backend connected!");
+    } catch (error) {
+      setStatus("Connection failed: " + error.message + ". Check the URL and make sure the backend is deployed.");
+    }
+  });
 
-    analyzeButton.disabled = true;
-    analyzeButton.innerHTML = '<span class="spinner"></span> Analyzing…';
-    resultCard.hidden = false;
-    resultContent.textContent = "Your image is being sent to PhytoSense AI. This may take a little while.";
-    resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  function usePlantFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast("Please choose an image file.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast("Please choose an image smaller than 10 MB.");
+      return;
+    }
+    selectedPlantFile = file;
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = URL.createObjectURL(file);
+    preview.src = previewObjectUrl;
+    previewWrap.classList.remove("hidden");
+    analyzePlant.disabled = false;
+    plantResult.classList.add("hidden");
+    plantResult.textContent = "";
+  }
+
+  plantCamera?.addEventListener("change", () => usePlantFile(plantCamera.files[0]));
+  plantFile?.addEventListener("change", () => usePlantFile(plantFile.files[0]));
+
+  $("removePlant")?.addEventListener("click", () => {
+    selectedPlantFile = null;
+    plantCamera.value = "";
+    plantFile.value = "";
+    preview.src = "";
+    previewWrap.classList.add("hidden");
+    analyzePlant.disabled = true;
+    plantResult.classList.add("hidden");
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  });
+
+  // Plant image -> backend -> NVIDIA API
+  analyzePlant?.addEventListener("click", async () => {
+    const url = backendUrl();
+    if (!selectedPlantFile) {
+      showToast("Take or choose a plant photo first.");
+      return;
+    }
+    if (!url) {
+      setStatus("Add your deployed backend URL in Connect cloud AI backend.");
+      $("settingsBody")?.classList.remove("hidden");
+      showToast("Connect the backend first.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("image", selectedPlantFile, selectedPlantFile.name);
+    formData.append("crop", $("cropType").value);
+
+    analyzePlant.disabled = true;
+    analyzePlant.textContent = "Analysing plant...";
+    plantResult.classList.remove("hidden");
+    plantResult.textContent = "🌿 Sending your photo to the AI. This may take a few moments...";
 
     try {
-      // The deployed backend contract previously identified for this project uses POST /analyze-image.
-      const response = await fetch(url + "/analyze-image", { method: "POST", body: form });
-      const data = await readResponse(response);
-      const analysis = data.analysis || data.result || data.message;
-      if (typeof analysis === "string" && analysis.trim()) {
-        resultContent.textContent = analysis;
-      } else if (data.title || data.summary) {
-        resultContent.textContent = [data.title, data.summary, data.details].filter(Boolean).join("\n\n");
-      } else {
-        throw new Error("The backend responded, but its JSON did not contain an analysis field.");
+      const response = await fetch(url + "/analyze-plant", {
+        method: "POST",
+        body: formData
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "The analysis could not be completed.");
       }
-      $("previewStatus").textContent = "SCAN COMPLETE";
-    } catch (err) {
-      resultContent.textContent = `We couldn't complete the scan.\n\n${err.message}\n\nCheck the backend connection and try again. If the error mentions CORS, the backend must allow this website's origin.`;
-      $("previewStatus").textContent = "SCAN FAILED";
+      // textContent is used deliberately so model output is displayed safely as text.
+      plantResult.textContent = data.analysis;
+      plantResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (error) {
+      plantResult.textContent = "We couldn't analyse this photo.\n\n" + error.message +
+        "\n\nPlease check your internet connection and backend URL, then try again.";
     } finally {
-      analyzeButton.disabled = !selectedFile;
-      analyzeButton.innerHTML = 'Analyze plant <span>↗</span>';
+      analyzePlant.disabled = false;
+      analyzePlant.innerHTML = 'Analyze plant <span>→</span>';
     }
+  });
+
+  // Audio upload and recording preview are enabled, but audio AI is not configured.
+  $("audioFile")?.addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    recordedAudioFile = file;
+    $("audioName").textContent = file.name;
+    $("audioName").classList.remove("hidden");
+    $("audioPreview").src = URL.createObjectURL(file);
+    $("audioPreview").classList.remove("hidden");
+    $("analyzeSound").disabled = false;
+    $("soundResult").classList.add("hidden");
+  });
+
+  $("recordBtn")?.addEventListener("click", async () => {
+    if (recorder && recorder.state === "recording") {
+      recorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      showToast("Audio recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) recordedChunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: recorder.mimeType || "audio/webm" });
+        recordedAudioFile = new File([blob], "field-recording.webm", { type: blob.type });
+        $("audioPreview").src = URL.createObjectURL(blob);
+        $("audioPreview").classList.remove("hidden");
+        $("audioName").textContent = "field-recording.webm";
+        $("audioName").classList.remove("hidden");
+        $("analyzeSound").disabled = false;
+        stream.getTracks().forEach((track) => track.stop());
+        $("recordState").textContent = "Recording ready";
+        $("recordBtn").textContent = "Record again";
+        $("micOrb").textContent = "🎧";
+        if (recordingTimer) clearInterval(recordingTimer);
+      };
+      recorder.start();
+      recordingSeconds = 0;
+      $("recordState").textContent = "Recording...";
+      $("recordBtn").textContent = "Stop recording";
+      $("micOrb").textContent = "🔴";
+      recordingTimer = setInterval(() => {
+        recordingSeconds += 1;
+        $("recordTimer").textContent = `${recordingSeconds}s / 20s`;
+        if (recordingSeconds >= 20 && recorder?.state === "recording") recorder.stop();
+      }, 1000);
+    } catch (error) {
+      showToast("Microphone permission was not granted.");
+    }
+  });
+
+  $("analyzeSound")?.addEventListener("click", () => {
+    const result = $("soundResult");
+    result.classList.remove("hidden");
+    result.textContent = "Audio recording and upload are ready, but insect-sound AI has not been connected yet. The current NVIDIA API integration analyses plant photographs only.";
   });
 })();

@@ -2,126 +2,138 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10291f">
-  <meta name="description" content="PhytoSense AI — practical crop health screening for the field.">
-  <title>PhytoSense AI — Field Intelligence</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#145c3d">
+  <meta name="description" content="PhytoSense AI - crop health and insect sound screening">
+  <title>PhytoSense AI | Crop Intelligence</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="PhytoSense home">
-      <span class="brand-icon">✳</span>
-      <span class="brand-name">phyto<span>sense</span><small>FIELD INTELLIGENCE</small></span>
-    </a>
-    <div class="top-actions">
-      <span class="live-pill"><i></i> FIELD LAB</span>
-      <button class="icon-btn" id="openSettings" aria-label="Backend settings" title="Backend settings">⚙</button>
+    <div class="brand">
+      <div class="brand-mark">🌱</div>
+      <div><strong>PhytoSense <span>AI</span></strong><small>FIELD CROP INTELLIGENCE</small></div>
     </div>
+    <div class="status"><i></i> MOBILE FIELD LAB</div>
   </header>
 
-  <main class="shell">
+  <main>
     <section class="hero">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> CROP HEALTH, MADE CLEAR</div>
-        <h1>Better decisions<br>start <em>in the field.</em></h1>
-        <p class="hero-sub">A simple AI field companion to help you understand crop symptoms, explore possible causes and decide what to check next.</p>
-        <div class="hero-meta"><span>✦ Photo-based screening</span><span>◉ Mobile-ready</span><span>⌁ Research prototype</span></div>
+        <p class="eyebrow">SMART FARMING • HEALTHIER CROPS</p>
+        <h1>Understand your<br><em>crop better.</em></h1>
+        <p>Check plant symptoms with a photo and investigate possible insect activity with a field recording.</p>
+        <div class="hero-tags"><span>📷 Plant scan</span><span>🎙️ Insect audio</span><span>📱 Mobile-ready</span></div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="leaf leaf-main">✦</div><div class="leaf leaf-small">✧</div>
-        <div class="art-caption"><span>01 / OBSERVE</span><b>Every leaf<br>has a story.</b></div>
-      </div>
+      <div class="hero-plant" aria-hidden="true">🌿</div>
     </section>
 
-    <section class="notice"><span class="notice-icon">i</span><p><b>Screening, not diagnosis.</b> AI results are suggestions only. Confirm important crop-health decisions with a qualified agricultural expert or laboratory.</p></section>
+    <section class="notice">
+      <b>Research prototype</b>
+      <span>Results are screening guidance, not a confirmed diagnosis. Confirm suspected disorders with an agricultural expert or lab test.</span>
+    </section>
 
-    <section class="workspace">
-      <div class="section-heading">
-        <div><div class="eyebrow">YOUR FIELD WORKSPACE</div><h2>What are we looking at?</h2></div>
-        <span class="step-count">01 <i>—</i> 02</span>
-      </div>
+    <section class="section-head">
+      <div><p class="eyebrow">CHOOSE A SCAN</p><h2>What would you like to check?</h2></div>
+    </section>
 
-      <div class="mode-tabs" role="tablist" aria-label="Analysis type">
-        <button class="mode-tab active" data-mode="plant" role="tab" aria-selected="true"><span>✿</span> Plant health</button>
-        <button class="mode-tab" data-mode="audio" role="tab" aria-selected="false"><span>◖</span> Field audio <small>Coming soon</small></button>
-      </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" id="plantTab" role="tab" aria-selected="true" data-panel="plantPanel">🌱 Plant health</button>
+      <button class="tab" id="soundTab" role="tab" aria-selected="false" data-panel="soundPanel">🎧 Insect sound</button>
+    </div>
 
-      <section class="panel active" id="plantPanel">
-        <div class="analysis-grid">
-          <div class="card upload-card">
-            <div class="card-kicker">PLANT SCAN <span>01</span></div>
-            <h3>Bring a leaf<br>into focus.</h3>
-            <p class="muted">Upload a clear photo of the affected plant part. Natural daylight gives the best results.</p>
-            <label class="field-label" for="cropType">CROP TYPE</label>
-            <select id="cropType">
-              <option value="unknown">Not sure / Other crop</option>
-              <option value="tomato">Tomato</option>
-              <option value="paddy">Paddy / Rice</option>
-              <option value="banana">Banana</option>
-              <option value="chilli">Chilli</option>
-              <option value="cotton">Cotton</option>
-            </select>
-            <div class="dropzone" id="dropzone">
-              <input id="plantFile" type="file" accept="image/*" hidden>
-              <div class="drop-icon">↥</div>
-              <b>Drop your image here</b>
-              <span>or browse from your device · JPG, PNG, WEBP</span>
-              <div class="upload-actions">
-                <button class="btn btn-light" id="browseBtn" type="button">Choose photo</button>
-                <label class="btn btn-outline" for="plantCamera">Take photo</label>
-                <input id="plantCamera" type="file" accept="image/*" capture="environment" hidden>
-              </div>
-            </div>
-            <div class="file-hint">MAXIMUM FILE SIZE: 10 MB</div>
-            <button class="btn btn-primary analyze-btn" id="analyzePlant" disabled>Analyze plant <span>↗</span></button>
+    <section class="panel active" id="plantPanel">
+      <div class="card">
+        <div class="card-title"><div class="round-icon">📸</div><div><h3>Plant photo analysis</h3><p>Take a clear photo or choose one from your phone.</p></div></div>
+        <label class="field-label" for="cropType">Select crop</label>
+        <select id="cropType">
+          <option value="unknown">Not sure / Other crop</option>
+          <option value="tomato">Tomato</option>
+          <option value="paddy">Paddy / Rice</option>
+          <option value="banana">Banana</option>
+          <option value="chilli">Chilli</option>
+          <option value="cotton">Cotton</option>
+        </select>
+        <div class="upload-box" id="plantDrop">
+          <div class="upload-symbol">🌿</div>
+          <strong>Capture or upload a leaf image</strong>
+          <small>Use good daylight. Keep one affected leaf in focus.</small>
+          <div class="action-row">
+            <label class="btn primary" for="plantCamera">📷 Take photo</label>
+            <label class="btn secondary" for="plantFile">🖼️ Choose image</label>
           </div>
-
-          <div class="card preview-card">
-            <div class="preview-head"><div><div class="card-kicker">IMAGE PREVIEW</div><h3>Your sample</h3></div><span class="preview-status" id="previewStatus">AWAITING IMAGE</span></div>
-            <div class="preview-stage" id="previewStage">
-              <div class="empty-preview"><div class="scan-frame"><span>＋</span></div><b>No image selected</b><small>Your plant photo will appear here</small></div>
-              <img id="plantPreview" alt="Selected plant preview" hidden>
-            </div>
-            <div class="preview-foot"><span id="fileName">No file selected</span><button id="removePlant" class="text-btn" type="button" hidden>Remove image ×</button></div>
-            <div class="tip"><span>✧</span><p><b>Field tip</b><br>Keep the affected area in focus. Avoid harsh shadows and include enough of the leaf to show its overall pattern.</p></div>
-          </div>
+          <input id="plantCamera" type="file" accept="image/*" capture="environment" hidden>
+          <input id="plantFile" type="file" accept="image/*" hidden>
         </div>
-        <section class="result-card" id="plantResult" aria-live="polite" hidden>
-          <div class="result-top"><div><div class="card-kicker">ANALYSIS REPORT</div><h3>What the scan found</h3></div><span class="report-mark">✳</span></div>
-          <div id="resultContent" class="result-content"></div>
-        </section>
-      </section>
-
-      <section class="panel audio-panel" id="audioPanel">
-        <div class="card audio-card"><div class="audio-symbol">♫</div><div class="card-kicker">FIELD AUDIO</div><h3>Listen to the field.</h3><p class="muted">Audio recording and upload are not connected to the current backend yet. The controls below are informational so you won't get a misleading scan result.</p><div class="audio-note"><b>Audio analysis is not enabled</b><span>Your current server configuration provides plant-image analysis. An audio endpoint and model workflow would need to be added to the backend before this feature can analyze recordings.</span></div></div>
-      </section>
+        <div class="preview-wrap hidden" id="plantPreviewWrap">
+          <img id="plantPreview" alt="Selected plant preview">
+          <button class="remove-btn" id="removePlant" type="button">Remove photo</button>
+        </div>
+        <button class="btn primary full" id="analyzePlant" disabled>Analyze plant <span>→</span></button>
+        <p class="hint">Tip: Photograph both the whole plant and a close-up of the affected leaf when possible.</p>
+      </div>
+      <div class="result-card hidden" id="plantResult" aria-live="polite"></div>
     </section>
 
-    <section class="how-section">
-      <div><div class="eyebrow">A CLEARER WAY FORWARD</div><h2>Observe. Analyze.<br><em>Act with context.</em></h2></div>
-      <div class="how-steps"><div><span>01</span><b>Capture</b><p>Take a focused crop photo.</p></div><div><span>02</span><b>Understand</b><p>Review AI screening observations.</p></div><div><span>03</span><b>Verify</b><p>Use expert guidance before treatment.</p></div></div>
+    <section class="panel" id="soundPanel">
+      <div class="card">
+        <div class="card-title"><div class="round-icon">🎙️</div><div><h3>Insect sound screening</h3><p>Record sounds near the crop or upload an audio clip.</p></div></div>
+        <label class="field-label" for="soundCrop">Crop / field type</label>
+        <select id="soundCrop">
+          <option value="unknown">Not sure / Other crop</option>
+          <option value="paddy">Paddy / Rice</option>
+          <option value="banana">Banana</option>
+          <option value="tomato">Tomato</option>
+          <option value="stored-grain">Stored grains</option>
+        </select>
+        <div class="record-box">
+          <div class="mic-orb" id="micOrb">🎙️</div>
+          <strong id="recordState">Ready to listen</strong>
+          <small id="recordTimer">Record up to 20 seconds</small>
+          <button class="btn primary" id="recordBtn" type="button">Start recording</button>
+          <div class="wave" id="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="divider"><span>OR UPLOAD AN AUDIO CLIP</span></div>
+        <label class="btn secondary full" for="audioFile">🎵 Choose audio file</label>
+        <input id="audioFile" type="file" accept="audio/*" hidden>
+        <div id="audioName" class="file-name hidden"></div>
+        <audio id="audioPreview" controls class="audio-preview hidden"></audio>
+        <button class="btn primary full" id="analyzeSound" disabled>Analyze insect sound <span>→</span></button>
+        <p class="hint">Record close to the suspected activity, away from people, vehicles and wind. Do not disturb or handle insects.</p>
+      </div>
+      <div class="result-card hidden" id="soundResult" aria-live="polite"></div>
     </section>
 
-    <footer><a class="brand footer-brand" href="#"><span class="brand-icon">✳</span><span class="brand-name">phyto<span>sense</span></span></a><span>Built for evidence-led crop monitoring.</span><span>© <span id="year"></span> PHYTOSENSE AI</span></footer>
+    <section class="how">
+      <p class="eyebrow">HOW IT WORKS</p><h2>Two signals. One field assistant.</h2>
+      <div class="how-grid">
+        <div><span>01</span><b>Capture</b><small>Plant photo or field audio</small></div>
+        <div><span>02</span><b>Analyze</b><small>AI model checks patterns</small></div>
+        <div><span>03</span><b>Understand</b><small>Possible cause and next steps</small></div>
+      </div>
+    </section>
+
+    <section class="settings-card" id="connectionSettings">
+      <button class="settings-toggle" id="settingsToggle" type="button">⚙️ Connect cloud AI backend <span>＋</span></button>
+      <div class="settings-body hidden" id="settingsBody">
+        <label class="field-label" for="apiUrl">Render backend URL</label>
+        <input id="apiUrl" type="url" placeholder="https://your-service.onrender.com" autocomplete="url">
+        <div class="settings-actions">
+          <button class="btn primary" id="saveApiUrl" type="button">Save connection</button>
+          <button class="btn secondary" id="testApiUrl" type="button">Test connection</button>
+        </div>
+        <small id="connectionStatus">Your NVIDIA API key stays on the backend. Never paste it into this website.</small>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-brand">🌱 PhytoSense AI</div>
+      <p>Built for smarter, evidence-led crop monitoring.</p>
+      <small>ThunderBoltz • Online AI screening prototype</small>
+    </footer>
   </main>
-
-  <div class="modal-backdrop" id="settingsModal" hidden>
-    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <button class="modal-close" id="closeSettings" aria-label="Close settings">×</button>
-      <div class="eyebrow">CONNECTION</div><h3 id="settingsTitle">Backend settings</h3>
-      <p class="muted">Connect this website to your deployed Render service. Your Gemini key stays on the server.</p>
-      <label class="field-label" for="apiUrl">RENDER BACKEND URL</label>
-      <input id="apiUrl" type="url" placeholder="https://your-service.onrender.com">
-      <div class="modal-actions"><button class="btn btn-primary" id="saveApiUrl">Save URL</button><button class="btn btn-light" id="testApiUrl">Test connection</button></div>
-      <p class="connection-status" id="connectionStatus">Backend URL is stored only in this browser.</p>
-    </section>
-  </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
 </body>
